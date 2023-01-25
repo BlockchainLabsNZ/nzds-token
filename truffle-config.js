@@ -20,7 +20,7 @@ module.exports = {
       settings: {
         optimizer: {
           enabled: true,
-          runs: 10000000,
+          runs: 1000000,
         },
       },
     },
@@ -39,18 +39,26 @@ module.exports = {
     mainnet: {
       provider: infuraProvider("mainnet"),
       network_id: 1,
+      from: '0x34f2cf46cD43e995265ba372d91Aea006d3C5252',
+      gas: 6721975,
+      gasPrice: 110000000000,
     },
     ropsten: {
       provider: infuraProvider("ropsten"),
       network_id: 3,
+      from: '0xeEa9Cb7ffFf56472f4313eD032A8D4575C80397d',
     },
   },
   mocha: {
     timeout: 60000, // prevents tests from failing when pc is under heavy load
     reporter: "Spec",
   },
-  plugins: ["solidity-coverage"],
+  plugins: ['truffle-plugin-verify','solidity-coverage'],
+  api_keys: {
+    etherscan: 'DNRYHQ1A8WYECRGIVQ36HFHHF6SAPFGED1'
+  },
 };
+
 
 function infuraProvider(network) {
   return () => {

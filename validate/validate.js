@@ -1,23 +1,23 @@
 // Address of the FiatToken Implementation
-const fiatTokenAddress = "0x0882477e7895bdc5cea7cb1552ed914ab157fe56";
+const fiatTokenAddress = "0xca44e087d142d9cd42e1522f501de470786e48fd";
 
 // Address of the FiatToken Proxy
-const fiatTokenProxyAddress = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+const fiatTokenProxyAddress = "0x773d450Cc8238aD08A45594Ec86f101885424b12";
 
 // role addresses
-const MASTER_MINTER = 0x1500a138523709ce66c8b9abe678abc1b6c5a7b7;
-const PAUSER = 0xe8e13e1b6d363c270ef3a5ab466ebad8326311bb;
-const UPGRADER = 0x69005ff70072c57547dc44ea975d85ea60e5b196;
-const OWNER = 0xa61e278899a8553d93d14eb19ba2791e05069e87;
-const BLACKLISTER = 0x063d13783a0a2ce65b1ca00d9e897e6c8b1ec86b;
+const MASTER_MINTER = 0xeEa9Cb7ffFf56472f4313eD032A8D4575C80397d;
+const PAUSER = 0xeEa9Cb7ffFf56472f4313eD032A8D4575C80397d;
+const UPGRADER = 0xeEa9Cb7ffFf56472f4313eD032A8D4575C80397d;
+const OWNER = 0xeEa9Cb7ffFf56472f4313eD032A8D4575C80397d;
+const BLACKLISTER = 0xeEa9Cb7ffFf56472f4313eD032A8D4575C80397d;
 
 // Addresses of known minters - currently fake minters
 // If replacing with real minters need to modify printMinterInfo
 const minters = ["0x0000", "0x0001"];
 
-const NAME = "USD//C";
-const SYMBOL = "USDC";
-const CURRENCY = "USD";
+const NAME = "NZD Stablecoin";
+const SYMBOL = "NZDS";
+const CURRENCY = "NZD";
 const DECIMALS = 6;
 const TOTALSUPPLY = 0;
 const PAUSED = false;
