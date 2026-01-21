@@ -149,7 +149,7 @@ contract V2_1Upgrader is Ownable {
                 keccak256(bytes(symbol)) == keccak256(bytes(v2_1.symbol())) &&
                 decimals == v2_1.decimals() &&
                 keccak256(bytes(currency)) ==
-                keccak256(bytes(v2_1.currency())) &&
+                    keccak256(bytes(v2_1.currency())) &&
                 masterMinter == v2_1.masterMinter() &&
                 owner == v2_1.owner() &&
                 pauser == v2_1.pauser() &&
