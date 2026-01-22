@@ -41,12 +41,20 @@ contract FiatTokenV2_1 is FiatTokenV2 {
         // solhint-disable-next-line reason-string
         require(_initializedVersion == 1);
 
-        uint256 lockedAmount = balances[address(this)];
+        uint256 lockedAmount = _balanceOf(address(this));
         if (lockedAmount > 0) {
             _transfer(address(this), lostAndFound, lockedAmount);
         }
-        blacklisted[address(this)] = true;
+        _blacklist(address(this));
 
         _initializedVersion = 2;
+    }
+
+    /**
+     * @notice Version string for the EIP712 domain separator
+     * @return Version string
+     */
+    function version() external pure returns (string memory) {
+        return "2";
     }
 }

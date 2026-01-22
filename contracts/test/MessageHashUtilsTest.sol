@@ -1,7 +1,7 @@
 /**
  * SPDX-License-Identifier: MIT
  *
- * Copyright (c) 2018 zOS Global Limited.
+ * Copyright (c) 2018-2020 CENTRE SECZ
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -24,10 +24,13 @@
 
 pragma solidity 0.6.12;
 
-import { FiatTokenV1 } from "../v1/FiatTokenV1.sol";
+import { MessageHashUtils } from "../util/MessageHashUtils.sol";
 
-/**
- * @title UpgradedFiatToken
- * @dev ERC20 Token backed by fiat reserves
- */
-contract UpgradedFiatToken is FiatTokenV1 {}
+contract MessageHashUtilsTest {
+    function toTypedDataHash(
+        bytes32 domainSeparator,
+        bytes32 structHash
+    ) external pure returns (bytes32 digest) {
+        return MessageHashUtils.toTypedDataHash(domainSeparator, structHash);
+    }
+}
