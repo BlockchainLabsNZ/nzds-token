@@ -1,9 +1,10 @@
 import {
   FiatTokenV2Instance,
-  FiatTokenV21Instance,
+  FiatTokenV2_1Instance,
   FiatTokenProxyInstance,
 } from "../../@types/generated";
-import { strip0x, expectRevert } from "../helpers";
+import { strip0x, expectRevert, linkLibraryToTokenContract } from "../helpers";
+import { accounts } from "../helpers/constants";
 
 const FiatTokenProxy = artifacts.require("FiatTokenProxy");
 const FiatTokenV1_1 = artifacts.require("FiatTokenV1_1");
@@ -11,28 +12,53 @@ const FiatTokenV2 = artifacts.require("FiatTokenV2");
 const FiatTokenV2_1 = artifacts.require("FiatTokenV2_1");
 const V2_1Upgrader = artifacts.require("V2_1Upgrader");
 
-contract("V2_1Upgrader", (accounts) => {
+describe("V2_1Upgrader", () => {
   let fiatTokenProxy: FiatTokenProxyInstance;
   let proxyAsV2: FiatTokenV2Instance;
-  let proxyAsV2_1: FiatTokenV21Instance;
+  let proxyAsV2_1: FiatTokenV2_1Instance;
   let v2Implementation: FiatTokenV2Instance;
-  let v2_1Implementation: FiatTokenV21Instance;
-  let originalProxyAdmin: string;
-  const [minter, lostAndFound, alice, bob] = accounts.slice(9);
+  let v2_1Implementation: FiatTokenV2_1Instance;
+
+  const {
+    minterAccount: minter,
+    proxyOwnerAccount: originalProxyAdmin,
+    lostAndFoundAccount: lostAndFound,
+    arbitraryAccount: alice,
+    arbitraryAccount2: bob,
+    masterMinterAccount,
+    pauserAccount,
+    blacklisterAccount,
+    tokenOwnerAccount,
+  } = accounts;
 
   before(async () => {
-    fiatTokenProxy = await FiatTokenProxy.deployed();
+    await linkLibraryToTokenContract(FiatTokenV2);
+    await linkLibraryToTokenContract(FiatTokenV2_1);
+
+    v2Implementation = await FiatTokenV2.new();
+    v2_1Implementation = await FiatTokenV2_1.new();
+    fiatTokenProxy = await FiatTokenProxy.new(v2Implementation.address, {
+      from: originalProxyAdmin,
+    });
+
     proxyAsV2 = await FiatTokenV2.at(fiatTokenProxy.address);
     proxyAsV2_1 = await FiatTokenV2_1.at(fiatTokenProxy.address);
-    v2Implementation = await FiatTokenV2.deployed();
-    v2_1Implementation = await FiatTokenV2_1.deployed();
-    originalProxyAdmin = await fiatTokenProxy.admin();
+    await proxyAsV2.initialize(
+      "USD//C",
+      "USDC",
+      "USD",
+      6,
+      masterMinterAccount,
+      pauserAccount,
+      blacklisterAccount,
+      tokenOwnerAccount
+    );
 
     // Upgrade from v1 to v2
     await fiatTokenProxy.upgradeToAndCall(
       v2Implementation.address,
       web3.eth.abi.encodeFunctionSignature("initializeV2(string)") +
-        strip0x(web3.eth.abi.encodeParameters(["string"], ["USD Coin"])),
+        strip0x(web3.eth.abi.encodeParameters(["string"], ["USDC"])),
       { from: originalProxyAdmin }
     );
   });
@@ -46,9 +72,12 @@ contract("V2_1Upgrader", (accounts) => {
 
   describe("upgrade", () => {
     it("upgrades, transfers proxy admin role to newProxyAdmin, runs tests, and self-destructs", async () => {
-      // Run the test on the contracts deployed by Truffle to ensure the Truffle
-      // migration is written correctly
-      const upgrader = await V2_1Upgrader.deployed();
+      const upgrader = await V2_1Upgrader.new(
+        fiatTokenProxy.address,
+        v2_1Implementation.address,
+        originalProxyAdmin,
+        lostAndFound
+      );
       const upgraderOwner = await upgrader.owner();
 
       expect(await upgrader.proxy()).to.equal(fiatTokenProxy.address);
@@ -59,10 +88,10 @@ contract("V2_1Upgrader", (accounts) => {
       expect(await upgrader.newProxyAdmin()).to.equal(originalProxyAdmin);
       expect(await upgrader.lostAndFound()).to.equal(lostAndFound);
 
-      // Transfer 0.2 USDC to the upgrader contract
+      // Transfer 0.2 FiatToken to the upgrader contract
       await proxyAsV2.transfer(upgrader.address, 2e5, { from: minter });
 
-      // Transfer 100 USDC to the FiatTokenProxy contract
+      // Transfer 100 FiatToken to the FiatTokenProxy contract
       await proxyAsV2.transfer(proxyAsV2_1.address, 100e6, { from: minter });
 
       // Transfer admin role to the contract
@@ -81,7 +110,7 @@ contract("V2_1Upgrader", (accounts) => {
         v2_1Implementation.address
       );
 
-      // 0.2 USDC is transferred back to the upgraderOwner
+      // 0.2 FiatToken is transferred back to the upgraderOwner
       expect(
         (await proxyAsV2_1.balanceOf(upgrader.address)).toNumber()
       ).to.equal(0);
@@ -89,7 +118,7 @@ contract("V2_1Upgrader", (accounts) => {
         2e5
       );
 
-      // the USDC tokens held by the proxy contract are transferred to the lost
+      // the FiatToken tokens held by the proxy contract are transferred to the lost
       // and found address
       expect(
         (await proxyAsV2_1.balanceOf(proxyAsV2_1.address)).toNumber()
@@ -158,17 +187,17 @@ contract("V2_1Upgrader", (accounts) => {
         from: originalProxyAdmin,
       });
       const fiatTokenV1_1 = await FiatTokenV1_1.new();
-      const upgraderOwner = accounts[0];
+      const upgraderOwner = accounts.deployerAccount;
 
       const upgrader = await V2_1Upgrader.new(
         fiatTokenProxy.address,
-        fiatTokenV1_1.address, // provide V1.1 implementation instead of V2
+        fiatTokenV1_1.address, // provide V1.1 implementation instead of V2.1
         originalProxyAdmin,
         lostAndFound,
         { from: upgraderOwner }
       );
 
-      // Transfer 0.2 USDC to the contract
+      // Transfer 0.2 FiatToken to the contract
       await proxyAsV2.transfer(upgrader.address, 2e5, { from: minter });
 
       // Transfer admin role to the contract
@@ -176,7 +205,7 @@ contract("V2_1Upgrader", (accounts) => {
         from: originalProxyAdmin,
       });
 
-      // Upgrade should fail because initializeV2 function doesn't exist on V1.1
+      // Upgrade should fail because initializeV2_1 function doesn't exist on V1.1
       await expectRevert(upgrader.upgrade({ from: upgraderOwner }), "revert");
 
       // The proxy admin role is not transferred
@@ -194,7 +223,7 @@ contract("V2_1Upgrader", (accounts) => {
       fiatTokenProxy = await FiatTokenProxy.new(v2Implementation.address, {
         from: originalProxyAdmin,
       });
-      const upgraderOwner = accounts[0];
+      const upgraderOwner = accounts.deployerAccount;
       const upgrader = await V2_1Upgrader.new(
         fiatTokenProxy.address,
         v2_1Implementation.address,
@@ -203,7 +232,7 @@ contract("V2_1Upgrader", (accounts) => {
         { from: upgraderOwner }
       );
 
-      // Transfer 0.2 USDC to the contract
+      // Transfer 0.2 FiatToken to the contract
       await proxyAsV2.transfer(upgrader.address, 2e5, { from: minter });
 
       // Transfer admin role to the contract

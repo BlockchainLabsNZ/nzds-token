@@ -1,27 +1,28 @@
-const { Transaction } = require("ethereumjs-tx");
-
-async function makeRawTransaction(data, from, hexPrivateKey, contractAddress) {
-  const tx = new Transaction({
-    nonce: web3.utils.toHex(await web3.eth.getTransactionCount(from)),
+async function makeRawTransaction(
+  data,
+  fromAddress,
+  fromAddressPrivateKey,
+  toAddress,
+  gasLimit = 1000000
+) {
+  const wallet = web3.eth.accounts.wallet.add({
+    privateKey: fromAddressPrivateKey,
+    address: fromAddress,
+  });
+  const { rawTransaction } = await wallet.signTransaction({
+    from: fromAddress,
+    to: toAddress,
+    gas: gasLimit,
     gasPrice: web3.utils.toHex(web3.utils.toWei("20", "gwei")),
-    gasLimit: 1000000,
-    to: contractAddress,
     value: 0,
     data,
+    chainId: await web3.eth.getChainId(),
   });
-  const privateKey = Buffer.from(hexPrivateKey, "hex");
-  tx.sign(privateKey);
-  const raw = "0x" + tx.serialize().toString("hex");
-  return raw;
+  return rawTransaction;
 }
 
 function sendRawTransaction(raw) {
-  return new Promise((resolve, reject) => {
-    web3.eth.sendSignedTransaction(raw, (err, transactionHash) => {
-      if (err !== null) return reject(err);
-      resolve(transactionHash);
-    });
-  });
+  return web3.eth.sendSignedTransaction(raw);
 }
 
 function functionSignature(methodName) {

@@ -3,6 +3,7 @@ import {
   ContractWithExternalFunctionsInstance,
   ContractThatCallsPublicFunctionsInstance,
 } from "../../@types/generated";
+import { HARDHAT_ACCOUNTS } from "../helpers/constants";
 
 const ContractWithPublicFunctions = artifacts.require(
   "ContractWithPublicFunctions"
@@ -15,8 +16,10 @@ const ContractThatCallsPublicFunctions = artifacts.require(
 );
 const FiatTokenProxy = artifacts.require("FiatTokenProxy");
 
-contract("public to external", (accounts) => {
+describe("public to external", () => {
   describe("changing access modifier from public to external", () => {
+    const from = HARDHAT_ACCOUNTS[0];
+
     let contractWithPublicFunctions: ContractWithPublicFunctionsInstance;
     let contractWithExternalFunctions: ContractWithExternalFunctionsInstance;
     let contractThatCallsPublicFunctions: ContractThatCallsPublicFunctionsInstance;
@@ -24,7 +27,8 @@ contract("public to external", (accounts) => {
     beforeEach(async () => {
       contractWithPublicFunctions = await ContractWithPublicFunctions.new();
       contractWithExternalFunctions = await ContractWithExternalFunctions.new();
-      contractThatCallsPublicFunctions = await ContractThatCallsPublicFunctions.new();
+      contractThatCallsPublicFunctions =
+        await ContractThatCallsPublicFunctions.new();
     });
 
     it("does not affect existing contracts' ability to call", async () => {
@@ -58,7 +62,7 @@ contract("public to external", (accounts) => {
       // functions
       const proxy = await FiatTokenProxy.new(
         contractWithPublicFunctions.address,
-        { from: accounts[0] }
+        { from }
       );
 
       // verify that calling public functions via the proxy works fine

@@ -1,17 +1,24 @@
-import { FiatTokenV21Instance } from "../../@types/generated";
-import { expectRevert } from "../helpers";
-import { behavesLikeFiatTokenV2 } from "./FiatTokenV2.test";
+import { FiatTokenV2_1Instance } from "../../@types/generated";
+import { expectRevert, linkLibraryToTokenContract } from "../helpers";
+import { HARDHAT_ACCOUNTS } from "../helpers/constants";
+import { usesOriginalStorageSlotPositions } from "../helpers/storageSlots.behavior";
+import { behavesLikeFiatTokenV2 } from "./v2.behavior";
 
 const FiatTokenV2_1 = artifacts.require("FiatTokenV2_1");
 
-contract("FiatTokenV2_1", (accounts) => {
-  const fiatTokenOwner = accounts[9];
-  let fiatToken: FiatTokenV21Instance;
+describe("FiatTokenV2_1", () => {
+  const fiatTokenOwner = HARDHAT_ACCOUNTS[9];
+
+  let fiatToken: FiatTokenV2_1Instance;
+
+  before(async () => {
+    await linkLibraryToTokenContract(FiatTokenV2_1);
+  });
 
   beforeEach(async () => {
     fiatToken = await FiatTokenV2_1.new();
     await fiatToken.initialize(
-      "USD Coin",
+      "USDC",
       "USDC",
       "USD",
       6,
@@ -20,13 +27,17 @@ contract("FiatTokenV2_1", (accounts) => {
       fiatTokenOwner,
       fiatTokenOwner
     );
-    await fiatToken.initializeV2("USD Coin", { from: fiatTokenOwner });
+    await fiatToken.initializeV2("USDC", { from: fiatTokenOwner });
   });
 
-  behavesLikeFiatTokenV2(accounts, () => fiatToken, fiatTokenOwner);
+  behavesLikeFiatTokenV2(2.1, () => fiatToken);
+  usesOriginalStorageSlotPositions({
+    Contract: FiatTokenV2_1,
+    version: 2.1,
+  });
 
   describe("initializeV2_1", () => {
-    const [, user, lostAndFound] = accounts;
+    const [, user, lostAndFound] = HARDHAT_ACCOUNTS;
 
     beforeEach(async () => {
       await fiatToken.configureMinter(fiatTokenOwner, 1000000e6, {
@@ -72,6 +83,12 @@ contract("FiatTokenV2_1", (accounts) => {
       await expectRevert(
         fiatToken.initializeV2_1(lostAndFound, { from: fiatTokenOwner })
       );
+    });
+  });
+
+  describe("version", () => {
+    it("returns the version string", async () => {
+      expect(await fiatToken.version()).to.equal("2");
     });
   });
 });

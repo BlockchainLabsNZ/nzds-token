@@ -26,17 +26,18 @@ const {
   proxyOwnerAccount,
   initializeTokenWithProxy,
   upgradeTo,
-  UpgradedFiatToken,
-  FiatTokenV1,
   getAdmin,
 } = require("./helpers/tokenTest");
+const { HARDHAT_ACCOUNTS } = require("../helpers/constants");
 
 // these tests are for reference and do not track side effects on all variables
-function runTests(_newToken, accounts) {
+function runTests(newToken, version) {
+  const accounts = HARDHAT_ACCOUNTS;
+
   let proxy, token;
 
   beforeEach(async () => {
-    const rawToken = await FiatTokenV1.new();
+    const rawToken = await newToken();
     const tokenConfig = await initializeTokenWithProxy(rawToken);
     ({ proxy, token } = tokenConfig);
     assert.strictEqual(proxy.address, token.address);
@@ -428,24 +429,50 @@ function runTests(_newToken, accounts) {
     assert.isTrue(new BN(balance).eqn(1900));
   });
 
-  it("should blacklist and make approve impossible", async () => {
-    await mint(token, accounts[1], 1900, minterAccount);
-    await blacklist(token, accounts[1]);
+  if (version < 2.2) {
+    it("should blacklist and make approve impossible", async () => {
+      await mint(token, accounts[1], 1900, minterAccount);
+      await blacklist(token, accounts[1]);
 
-    await expectRevert(token.approve(accounts[2], 600, { from: accounts[1] }));
-    const approval = await token.allowance(accounts[1], accounts[2]);
-    assert.isTrue(new BN(approval).eqn(0));
-  });
+      await expectRevert(
+        token.approve(accounts[2], 600, { from: accounts[1] })
+      );
+      const approval = await token.allowance(accounts[1], accounts[2]);
+      assert.isTrue(new BN(approval).eqn(0));
+    });
 
-  it("should make giving approval to blacklisted account impossible", async () => {
-    await mint(token, accounts[2], 1900, minterAccount);
-    await blacklist(token, accounts[1]);
+    it("should make giving approval to blacklisted account impossible", async () => {
+      await mint(token, accounts[2], 1900, minterAccount);
+      await blacklist(token, accounts[1]);
 
-    await expectRevert(token.approve(accounts[1], 600, { from: accounts[2] }));
+      await expectRevert(
+        token.approve(accounts[1], 600, { from: accounts[2] })
+      );
 
-    const approval = await token.allowance(accounts[2], accounts[1]);
-    assert.isTrue(new BN(approval).eqn(0));
-  });
+      const approval = await token.allowance(accounts[2], accounts[1]);
+      assert.isTrue(new BN(approval).eqn(0));
+    });
+  } else {
+    // version >= 2.2
+
+    it("should approve when owner is blacklisted", async () => {
+      await mint(token, accounts[1], 1900, minterAccount);
+      await blacklist(token, accounts[1]);
+
+      await approve(token, accounts[1], 100, accounts[2]);
+      const allowance = await token.allowance(accounts[2], accounts[1]);
+      assert.isTrue(new BN(allowance).eqn(100));
+    });
+
+    it("should approve when spender is blacklisted", async () => {
+      await mint(token, accounts[2], 1900, minterAccount);
+      await blacklist(token, accounts[2]);
+
+      await approve(token, accounts[1], 100, accounts[2]);
+      const allowance = await token.allowance(accounts[2], accounts[1]);
+      assert.isTrue(new BN(allowance).eqn(100));
+    });
+  }
 
   it("should blacklist then unblacklist to make a transfer possible", async () => {
     await mint(token, accounts[2], 1900, minterAccount);
@@ -629,18 +656,17 @@ function runTests(_newToken, accounts) {
     const initialBalance = await token.balanceOf(accounts[2]);
     assert.isTrue(new BN(initialBalance).eqn(200));
 
-    const newRawToken = await UpgradedFiatToken.new();
+    const newRawToken = await newToken();
     const tokenConfig = await upgradeTo(proxy, newRawToken);
     const newProxiedToken = tokenConfig.token;
-    const newToken = newProxiedToken;
 
-    const upgradedBalance = await newToken.balanceOf(accounts[2]);
+    const upgradedBalance = await newProxiedToken.balanceOf(accounts[2]);
     assert.isTrue(new BN(upgradedBalance).eqn(200));
-    await newToken.configureMinter(minterAccount, 500, {
+    await newProxiedToken.configureMinter(minterAccount, 500, {
       from: masterMinterAccount,
     });
-    await newToken.mint(accounts[2], 200, { from: minterAccount });
-    const balance = await newToken.balanceOf(accounts[2]);
+    await newProxiedToken.mint(accounts[2], 200, { from: minterAccount });
+    const balance = await newProxiedToken.balanceOf(accounts[2]);
     assert.isTrue(new BN(balance).eqn(400));
   });
 
@@ -699,18 +725,17 @@ function runTests(_newToken, accounts) {
     const initialBalance = await token.balanceOf(accounts[2]);
     assert.isTrue(new BN(initialBalance).eqn(200));
 
-    const newRawToken = await UpgradedFiatToken.new();
+    const newRawToken = await newToken();
     const tokenConfig = await upgradeTo(proxy, newRawToken, address1);
     const newProxiedToken = tokenConfig.token;
-    const newToken = newProxiedToken;
 
-    const upgradedBalance = await newToken.balanceOf(accounts[2]);
+    const upgradedBalance = await newProxiedToken.balanceOf(accounts[2]);
     assert.isTrue(new BN(upgradedBalance).eqn(200));
-    await newToken.configureMinter(minterAccount, 500, {
+    await newProxiedToken.configureMinter(minterAccount, 500, {
       from: masterMinterAccount,
     });
-    await newToken.mint(accounts[2], 200, { from: minterAccount });
-    const balance = await newToken.balanceOf(accounts[2]);
+    await newProxiedToken.mint(accounts[2], 200, { from: minterAccount });
+    const balance = await newProxiedToken.balanceOf(accounts[2]);
     assert.isTrue(new BN(balance).eqn(400));
   });
 

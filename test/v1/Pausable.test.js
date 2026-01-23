@@ -7,7 +7,7 @@ const {
 
 const Pausable = artifacts.require("Pausable");
 
-contract("Pausable", (_accounts) => {
+describe("Pausable", () => {
   let pausable;
 
   beforeEach(async () => {

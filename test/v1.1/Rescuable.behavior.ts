@@ -1,14 +1,14 @@
-import { RescuableInstance } from "../../@types/generated/Rescuable";
 import { expectRevert } from "../helpers";
-import { DummyErc20Instance } from "../../@types/generated";
-import { ZERO_ADDRESS } from "../helpers/constants";
+import { DummyERC20Instance, RescuableInstance } from "../../@types/generated";
+import { HARDHAT_ACCOUNTS, ZERO_ADDRESS } from "../helpers/constants";
 const DummyERC20 = artifacts.require("DummyERC20");
 
 export function behavesLikeRescuable(
-  getContract: () => RescuableInstance,
-  accounts: Truffle.Accounts
+  getContract: () => RescuableInstance
 ): void {
   describe("behaves like a Rescuable", () => {
+    const accounts = HARDHAT_ACCOUNTS;
+
     let rescuable: RescuableInstance;
     let owner: string;
 
@@ -40,15 +40,13 @@ export function behavesLikeRescuable(
     });
 
     describe("rescueERC20", () => {
-      let rescuer: string;
-      let tokenOwner: string;
-      let token: DummyErc20Instance;
+      const rescuer = accounts[1];
+      const tokenOwner = accounts[14];
+
+      let token: DummyERC20Instance;
 
       beforeEach(async () => {
-        rescuer = accounts[1];
         await rescuable.updateRescuer(rescuer, { from: owner });
-
-        tokenOwner = accounts[14];
         token = await DummyERC20.new("Dummy", "DUMB", 1000, {
           from: tokenOwner,
         });
