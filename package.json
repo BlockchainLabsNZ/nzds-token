@@ -40,7 +40,7 @@
   "homepage": "https://github.com/centrehq/centre-tokens#readme",
   "dependencies": {},
   "devDependencies": {
-    "@nomicfoundation/hardhat-chai-matchers": "2.1.0",
+    "@nomicfoundation/hardhat-chai-matchers": "2.0.2",
     "@nomicfoundation/hardhat-ethers": "3.0.4",
     "@nomicfoundation/hardhat-foundry": "1.1.1",
     "@nomicfoundation/hardhat-network-helpers": "1.0.8",
@@ -92,7 +92,7 @@
     "solidity-coverage": "0.8.9",
     "ts-node": "10.9.1",
     "typechain": "8.3.1",
-    "typescript": "5.9.3",
+    "typescript": "5.1.6",
     "web3": "1.10.1"
   },
   "resolutions": {
