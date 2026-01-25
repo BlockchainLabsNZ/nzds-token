@@ -11,7 +11,7 @@
     "contract-size": "hardhat size-contracts",
     "coverage": "NODE_OPTIONS=--max-old-space-size=8192 hardhat coverage",
     "forge:simulate": "forge script -vv --gas-estimate-multiplier $(dotenv -p GAS_MULTIPLIER)",
-    "forge:broadcast": "yarn forge:simulate --broadcast --slow",
+    "forge:broadcast": "yarn forge:simulate --broadcast",
     "forge:resume": "yarn forge:broadcast --resume",
     "forge:broadcastAndVerify": "yarn forge:broadcast --verify --etherscan-api-key $(dotenv -p ETHERSCAN_KEY)",
     "forge:verify": "yarn forge:simulate --verify --resume --etherscan-api-key $(dotenv -p ETHERSCAN_KEY) --private-key $(dotenv -p DEPLOYER_PRIVATE_KEY)",
