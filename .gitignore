@@ -1,6 +1,8 @@
 .idea/
 .env*
 !.env.example
+!.env.gold
+!.env.silver
 **/.DS_Store
 
 artifacts/
