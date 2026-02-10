@@ -52,6 +52,14 @@ const hardhatConfig: HardhatUserConfig = {
       url: process.env.MAINNET_RPC_URL || "",
       gasMultiplier,
     },
+    polygon: {
+      url: process.env.POLYGON_RPC_URL || "",
+      gasMultiplier,
+    },
+    base: {
+      url: process.env.BASE_RPC_URL || "",
+      gasMultiplier,
+    },
   },
   typechain: {
     outDir: "./@types/generated",
